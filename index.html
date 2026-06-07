@@ -4,529 +4,962 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arsoo AI Revision Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* THE LEGENDARY UI - NEON DARK MODE */
-        :root {
-            --bg-main: #0b0f19;
-            --bg-panel: #111827;
-            --bg-hover: #1f2937;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --accent-teal: #2dd4bf;
-            --accent-purple: #a855f7;
-            --accent-red: #fb7185;
-            --accent-green: #34d399;
-            --border: #334155;
+        body {
+            background-color: #0b0f19;
+            color: #f8fafc;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
         }
 
-        body {
-            margin: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-main);
-            background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b0f19 100%);
-            color: var(--text-main);
-            height: 100vh;
+        .neon-text-teal { color: #2dd4bf; text-shadow: 0 0 10px rgba(45, 212, 191, 0.4); }
+        .neon-border-teal { border: 1px solid #2dd4bf; box-shadow: 0 0 15px rgba(45, 212, 191, 0.2); }
+        
+        /* Smooth Panel Transitions */
+        .side-panel {
+            transition: width 0.3s ease-in-out, padding 0.3s ease-in-out;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
         }
-
-        /* NEON GLOWS */
-        .neon-border-teal {
-            border: 1px solid var(--accent-teal);
-            box-shadow: 0 0 15px rgba(45, 212, 191, 0.2);
-        }
-        .neon-border-purple {
-            border: 1px solid var(--accent-purple);
-            box-shadow: 0 0 15px rgba(168, 85, 247, 0.2);
-        }
-        .neon-text-teal {
-            color: var(--accent-teal);
-            text-shadow: 0 0 10px rgba(45, 212, 191, 0.4);
-        }
-
-        /* HEADER */
-        header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 15px 24px;
-            background-color: rgba(11, 15, 25, 0.9);
-            border-bottom: 1px solid var(--border);
-            backdrop-filter: blur(10px);
-            z-index: 10;
-        }
-
-        .header-left { display: flex; align-items: center; gap: 15px; }
+        .panel-expanded { width: 280px; }
+        .panel-collapsed { width: 56px; cursor: pointer; }
         
-        .logo {
-            width: 40px; height: 40px;
-            background: linear-gradient(135deg, var(--accent-teal), var(--accent-purple));
-            color: white;
-            border-radius: 10px; display: flex;
-            align-items: center; justify-content: center;
-            font-weight: 900; font-size: 16px;
-            box-shadow: 0 0 15px rgba(45, 212, 191, 0.3);
-        }
-
-        .topic-input {
-            background-color: var(--bg-panel);
-            border: 1px solid var(--border);
-            color: white; padding: 10px 20px;
-            border-radius: 12px; width: 350px;
-            font-size: 16px; font-weight: bold; outline: none;
-            transition: 0.3s;
-        }
-        .topic-input:focus { border-color: var(--accent-teal); box-shadow: 0 0 10px rgba(45, 212, 191, 0.2); }
-
-        .header-actions { display: flex; gap: 15px; align-items: center; }
-
-        .mastery-tracker { display: flex; gap: 10px; }
-        .mastery-box {
-            padding: 8px 16px; border-radius: 12px; font-weight: bold; font-size: 13px;
-            display: flex; align-items: center; gap: 8px; background-color: var(--bg-panel);
-        }
-        .box-green { border: 1px solid var(--accent-green); color: var(--accent-green); box-shadow: 0 0 10px rgba(52, 211, 153, 0.1); }
-        .box-red { border: 1px solid var(--accent-red); color: var(--accent-red); box-shadow: 0 0 10px rgba(251, 113, 133, 0.1); }
-
-        /* MAIN 3-COLUMN GRID */
-        .main-container {
-            display: grid;
-            grid-template-columns: 300px 1fr 280px;
-            flex-grow: 1;
-            overflow: hidden;
-            padding: 15px;
-            gap: 15px;
-        }
-
-        /* PANELS */
-        .panel { 
-            display: flex; flex-direction: column;
-            padding: 20px; background-color: var(--bg-panel); 
-            border: 1px solid var(--border); border-radius: 20px; 
-            overflow-y: auto; 
-        }
+        /* Hide content when collapsed to prevent squishing */
+        .panel-collapsed .panel-content { opacity: 0; pointer-events: none; transition: opacity 0.1s; display: none; }
+        .panel-expanded .panel-content { opacity: 1; transition: opacity 0.3s ease-in; display: flex; flex-direction: column; }
         
-        h3 { margin-top: 0; font-size: 15px; color: var(--text-main); margin-bottom: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;}
+        .panel-collapsed .panel-title-text { display: none; }
+        .panel-collapsed .panel-icon-only { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding-top: 0.5rem; }
+        .panel-expanded .panel-icon-only { display: none; }
 
-        /* LEFT SIDEBAR: SOURCES */
-        .add-source-btn {
-            width: 100%; padding: 12px; background: linear-gradient(135deg, rgba(45, 212, 191, 0.1), rgba(45, 212, 191, 0));
-            border: 1px solid var(--accent-teal); color: var(--accent-teal); border-radius: 12px;
-            cursor: pointer; margin-bottom: 15px; font-size: 14px; font-weight: bold; transition: 0.3s;
-            box-shadow: 0 0 10px rgba(45, 212, 191, 0.1);
-        }
-        .add-source-btn:hover { background-color: rgba(45, 212, 191, 0.2); box-shadow: 0 0 15px rgba(45, 212, 191, 0.3); }
-
-        .source-input-area { display: none; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-        .source-textarea {
-            width: 100%; height: 120px; background-color: var(--bg-main);
-            border: 1px solid var(--border); color: white; border-radius: 12px;
-            padding: 10px; font-size: 13px; resize: none; outline: none; box-sizing: border-box;
-        }
-        .source-textarea:focus { border-color: var(--accent-teal); }
-        .file-input-wrapper {
-            background-color: var(--bg-main); border: 1px dashed var(--border);
-            border-radius: 12px; padding: 10px; text-align: center; cursor: pointer;
-        }
-        .file-input-wrapper input[type="file"] { display: none; }
-        
-        .save-source-btn {
-            background-color: var(--accent-teal); color: var(--bg-main);
-            border: none; padding: 8px; border-radius: 8px; font-weight: bold; cursor: pointer;
-        }
-
-        .source-list-item {
-            display: flex; align-items: center; gap: 10px; padding: 12px;
-            border-radius: 12px; background-color: var(--bg-main); border: 1px solid var(--border);
-            font-size: 13px; color: var(--text-main); margin-bottom: 10px;
-        }
-        .source-icon { color: var(--accent-teal); font-size: 16px; }
-
-        /* CENTER: CHAT INTERFACE */
-        .chat-wrapper {
-            display: flex; flex-direction: column; height: 100%;
-            background-color: var(--bg-panel); border: 1px solid var(--border);
-            border-radius: 20px; overflow: hidden;
-            box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
-        }
-        
-        .chat-history { 
-            flex-grow: 1; overflow-y: auto; padding: 20px; 
-            display: flex; flex-direction: column; gap: 20px;
-            scroll-behavior: smooth;
-        }
-        
-        .message { padding: 16px 20px; border-radius: 16px; max-width: 85%; line-height: 1.6; font-size: 15px; word-wrap: break-word;}
-        .msg-ai { background-color: var(--bg-main); align-self: flex-start; border: 1px solid var(--border); border-top-left-radius: 4px; }
-        .msg-user { background: linear-gradient(135deg, #3b82f6, #6366f1); color: white; align-self: flex-end; border-top-right-radius: 4px; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); }
-        
-        /* Chat Inputs */
-        .chat-input-container {
-            padding: 20px; background-color: var(--bg-panel);
-            border-top: 1px solid var(--border);
-        }
-        .chat-input-area { position: relative; }
-        .chat-input {
-            width: 100%; padding: 18px 55px 18px 20px; border-radius: 20px; border: 1px solid var(--border);
-            background-color: var(--bg-main); color: white; outline: none; font-size: 15px;
-            box-sizing: border-box; transition: 0.3s;
-        }
-        .chat-input:focus { border-color: var(--accent-purple); box-shadow: 0 0 15px rgba(168, 85, 247, 0.2); }
-        
-        .send-btn {
-            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-            background: var(--accent-purple); color: white; border: none; border-radius: 12px;
-            width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-            transition: 0.2s; box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
-        }
-        .send-btn:hover { background: #9333ea; transform: translateY(-50%) scale(1.05); }
-
-        /* RIGHT: STUDIO */
-        .studio-grid { display: flex; flex-direction: column; gap: 12px; }
-        
-        .studio-btn {
-            width: 100%; padding: 16px; background-color: var(--bg-main);
-            border: 1px solid var(--border); color: var(--text-main); border-radius: 16px;
-            cursor: pointer; text-align: left; font-weight: bold;
-            font-size: 14px; transition: 0.3s; display: flex; align-items: center; gap: 12px;
-        }
-        .studio-btn:hover { background-color: var(--bg-hover); border-color: var(--accent-teal); transform: translateY(-2px); }
-        .studio-btn i { font-size: 20px; font-style: normal; }
-        
-        .past-paper-btn { 
-            background: linear-gradient(135deg, rgba(168, 85, 247, 0.1), rgba(45, 212, 191, 0.1)); 
-            border-color: var(--accent-purple); 
-        }
-        .past-paper-btn:hover { border-color: var(--accent-teal); box-shadow: 0 0 15px rgba(168, 85, 247, 0.2); }
-
-        /* UTILS */
-        strong { color: var(--accent-teal); font-weight: 800;}
-        .loading-dots::after { content: '...'; animation: dots 1.5s steps(5, end) infinite; }
-        @keyframes dots { 0%, 20% { color: transparent; text-shadow: .25em 0 0 transparent, .5em 0 0 transparent;} 40% { color: var(--accent-teal); text-shadow: .25em 0 0 transparent, .5em 0 0 transparent;} 60% { text-shadow: .25em 0 0 var(--accent-teal), .5em 0 0 transparent;} 80%, 100% { text-shadow: .25em 0 0 var(--accent-teal), .5em 0 0 var(--accent-teal);}}
-        
-        /* SCROLLBARS */
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-        /* Schedule Inputs Form injected into Chat */
-        .schedule-form { background: var(--bg-panel); border: 1px solid var(--accent-purple); padding: 15px; border-radius: 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 10px;}
-        .schedule-form input { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-main); color: white; outline: none;}
-        .schedule-form button { padding: 10px; border-radius: 8px; border: none; background: var(--accent-purple); color: white; font-weight: bold; cursor: pointer;}
+        /* Spinner for Loading */
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid rgba(45, 212, 191, 0.2);
+            border-radius: 50%;
+            border-top-color: #2dd4bf;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Custom Checkbox */
+        .source-checkbox {
+            appearance: none;
+            background-color: #1e293b;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.15em;
+            height: 1.15em;
+            border: 1px solid #475569;
+            border-radius: 0.15em;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+        }
+        .source-checkbox::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #2dd4bf;
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+        .source-checkbox:checked::before {
+            transform: scale(1);
+        }
     </style>
 </head>
-<body>
+<body class="flex flex-col h-screen">
 
-    <header>
-        <div class="header-left">
-            <div class="logo">AI</div>
-            <input type="text" class="topic-input" placeholder="Subject (e.g., AQA Biology)" id="topic-field">
+    <!-- Hidden File Input for "Upload files" button -->
+    <input type="file" id="hidden-file-upload" class="hidden" multiple onchange="handleFileUploadAction(event)">
+
+    <!-- HEADER -->
+    <header class="flex-shrink-0 flex items-center justify-between px-6 py-4 bg-[#111827] border-b border-slate-800 z-20">
+        <div class="flex items-center gap-4">
+            <div class="bg-gradient-to-r from-teal-400 to-cyan-500 text-slate-900 font-black px-3 py-1.5 rounded-lg text-lg shadow-[0_0_15px_rgba(45,212,191,0.3)]">
+                Arsoo AI
+            </div>
+            <div id="topic-display" class="bg-slate-900 border border-slate-700 text-slate-300 px-4 py-2 rounded-xl min-w-[200px] ml-4 text-sm font-medium">
+                Subject: <span id="current-subject" class="text-white font-bold">None</span>
+            </div>
+            <button onclick="startNewChat()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold transition shadow-lg flex items-center gap-2">
+                ➕ New Chat
+            </button>
         </div>
-        <div class="header-actions">
-            <div class="mastery-tracker">
-                <div class="mastery-box box-green">✅ Mastered: <span id="count-mastered">0</span></div>
-                <div class="mastery-box box-red">❌ Revise: <span id="count-revise">0</span></div>
+        <div class="flex items-center gap-4">
+            <div onclick="showTopicsModal('mastered')" class="flex items-center gap-2 px-3 py-1.5 bg-emerald-950/30 border border-emerald-500 rounded-lg text-sm cursor-pointer hover:bg-emerald-900/50 transition shadow-[0_0_15px_rgba(16,185,129,0.6)]" title="View Mastered Topics">
+                <span class="text-emerald-400 font-bold">✅ Mastered:</span> <span id="count-mastered" class="font-black text-emerald-300">0</span>
+            </div>
+            <div onclick="showTopicsModal('revise')" class="flex items-center gap-2 px-3 py-1.5 bg-rose-950/30 border border-rose-500 rounded-lg text-sm cursor-pointer hover:bg-rose-900/50 transition shadow-[0_0_15px_rgba(244,63,94,0.6)]" title="View Revision Topics">
+                <span class="text-rose-400 font-bold">❌ Revise:</span> <span id="count-revise" class="font-black text-rose-300">0</span>
             </div>
         </div>
     </header>
 
-    <div class="main-container">
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 flex overflow-hidden relative">
         
-        <!-- LEFT: SOURCES -->
-        <div class="panel neon-border-teal" id="sources-panel">
-            <h3 class="neon-text-teal">Arsoo AI Source</h3>
-            
-            <button class="add-source-btn" onclick="toggleSourceInput()">➕ Add Source Data</button>
-            
-            <div class="source-input-area" id="source-input-area">
-                <textarea id="source-text" class="source-textarea" placeholder="Paste your notes, textbook text, or links here..."></textarea>
-                <label class="file-input-wrapper">
-                    <span id="file-label-text">📷 Attach Image...</span>
-                    <input type="file" id="source-image" accept="image/*" onchange="handleImageUpload(event)">
-                </label>
-                <button class="save-source-btn" onclick="saveSource()">💾 Save to AI Memory</button>
+        <!-- HISTORY SIDEBAR (STARTS COLLAPSED NOW) -->
+        <div id="panel-history" class="side-panel panel-collapsed bg-[#0b0f19] border-r border-slate-800 flex flex-col flex-shrink-0 relative z-10" onclick="expandPanelIfCollapsed('history')">
+            <div class="p-4 flex items-center justify-between border-b border-slate-800/50">
+                <h3 class="font-bold text-teal-400 panel-title-text uppercase tracking-widest text-xs">Chat History</h3>
+                <div class="panel-icon-only mx-auto">
+                    <span class="text-teal-400 text-xl font-bold mb-2" title="Chat History">🕒</span>
+                    <div id="collapsed-history-icons" class="flex flex-col gap-3"></div>
+                </div>
+                <button onclick="togglePanel('history', event)" class="text-slate-400 hover:text-white transition bg-slate-800 rounded p-1 panel-title-text" title="Minimize Panel">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
             </div>
-            
-            <div id="source-list" style="margin-top: 10px;">
-                <!-- Saved sources appear here -->
+            <div class="panel-content flex-1 overflow-y-auto p-2 space-y-1" id="history-list"></div>
+        </div>
+
+        <!-- SOURCE PANEL (Collapsible) -->
+        <div id="panel-sources" class="side-panel panel-expanded bg-[#111827] border-r border-slate-800 relative z-10" onclick="expandPanelIfCollapsed('sources')">
+            <div class="p-4 flex items-center justify-between border-b border-slate-800/50">
+                <h3 class="font-bold text-teal-400 panel-title-text uppercase tracking-widest text-xs">Arsoo Source</h3>
+                <span class="panel-icon-only text-teal-400 text-xl font-bold mx-auto">📄</span>
+                <button onclick="togglePanel('sources', event)" class="text-slate-400 hover:text-white transition bg-slate-800 rounded p-1 panel-title-text" title="Minimize Panel">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+            </div>
+            <div class="panel-content flex-1 p-4 flex flex-col">
+                <button onclick="openAddSourceModal()" class="w-full py-2.5 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 border border-teal-500/30 rounded-xl text-sm font-bold transition mb-3">
+                    ➕ Add Notes and Sources
+                </button>
+                <button onclick="exportToGemini()" class="w-full py-2.5 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 rounded-xl text-sm font-bold transition mb-2 flex items-center justify-center gap-2" title="Copy chat state to paste into Gemini">
+                    ✨ Sync with Gemini
+                </button>
+                <div id="source-list" class="mt-2 space-y-2 flex-1 overflow-y-auto pr-1">
+                    <!-- Checkbox sources populate here -->
+                </div>
             </div>
         </div>
 
-        <!-- CENTER: CHAT INTERFACE -->
-        <div class="chat-wrapper neon-border-purple">
-            <div class="chat-history" id="chat-history">
-                <div class="message msg-ai">
-                    <strong style="font-size: 18px;">Welcome to the Arsoo Revision Engine.</strong><br><br>
-                    1. Add your revision notes in the <strong>Arsoo AI Source</strong> panel.<br>
-                    2. Chat with me directly below, or use the <strong>Studio buttons</strong> on the right to instantly generate quizzes, past papers, or schedules.<br><br>
-                    What are we revising today?
-                </div>
+        <!-- CENTER CHAT (Expands automatically) -->
+        <div class="flex-1 flex flex-col bg-[#0b0f19] relative min-w-0">
+            <div id="chat-history" class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- Chat messages go here -->
             </div>
-            <div class="chat-input-container">
-                <div class="chat-input-area">
-                    <input type="text" class="chat-input" id="user-input" placeholder="Chat with Arsoo AI..." onkeypress="handleKeyPress(event)">
-                    <button class="send-btn" onclick="sendMessage()">➤</button>
+            
+            <div class="p-4 bg-[#111827] border-t border-slate-800">
+                <div class="relative max-w-4xl mx-auto">
+                    <input type="text" id="user-input" placeholder="Chat with Arsoo AI..." class="w-full bg-slate-900 border border-slate-700 rounded-2xl py-4 pl-4 pr-14 text-white focus:outline-none focus:border-indigo-500 transition" onkeypress="handleKeyPress(event)">
+                    <button onclick="sendMessage()" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl flex items-center justify-center transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- RIGHT: STUDIO -->
-        <div class="panel" id="studio-panel">
-            <h3>Studio</h3>
-            <div class="studio-grid">
-                <button class="studio-btn" onclick="triggerStudioAction('Quiz')">
-                    <i>📝</i> Multiple Choice Quiz
+        <!-- STUDIO PANEL (Collapsible) -->
+        <div id="panel-studio" class="side-panel panel-expanded bg-[#111827] border-l border-slate-800 relative z-10" onclick="expandPanelIfCollapsed('studio')">
+            <div class="p-4 flex items-center justify-between border-b border-slate-800/50">
+                <button onclick="togglePanel('studio', event)" class="text-slate-400 hover:text-white transition bg-slate-800 rounded p-1 panel-title-text" title="Minimize Panel">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
                 </button>
-                <button class="studio-btn" onclick="triggerStudioAction('Flashcards')">
-                    <i>📇</i> Flashcards Maker
+                <h3 class="font-bold text-indigo-400 panel-title-text uppercase tracking-widest text-xs">Studio</h3>
+                <div class="panel-icon-only mx-auto">
+                    <span class="text-2xl" title="Video Lessons">▶️</span>
+                    <span class="text-2xl" title="Multiple Choice">📝</span>
+                    <span class="text-2xl" title="Flashcards">📇</span>
+                    <span class="text-2xl" title="Past Paper">📚</span>
+                </div>
+            </div>
+            <div class="panel-content flex-1 p-4 space-y-3 overflow-y-auto">
+                <!-- Video Tutor Button -->
+                <button onclick="openVideoTutor()" class="w-full p-4 bg-slate-900 border border-slate-700 hover:border-rose-500 rounded-xl text-left transition flex items-center gap-3 group">
+                    <span class="text-2xl group-hover:scale-110 transition">▶️</span>
+                    <div>
+                        <div class="font-bold text-slate-200 text-sm">Video Lessons</div>
+                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mt-0.5">YouTube Tutor</div>
+                    </div>
                 </button>
-                <button class="studio-btn" onclick="triggerStudioAction('Schedule')">
-                    <i>📅</i> Exam Scheduler
+                
+                <button onclick="triggerInteractiveQuiz()" class="w-full p-4 bg-slate-900 border border-slate-700 hover:border-teal-500 rounded-xl text-left transition flex items-center gap-3 group">
+                    <span class="text-2xl group-hover:scale-110 transition">📝</span>
+                    <div>
+                        <div class="font-bold text-slate-200 text-sm">Multiple Choice</div>
+                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mt-0.5">Pop-up Window</div>
+                    </div>
                 </button>
-                <button class="studio-btn past-paper-btn" onclick="triggerStudioAction('PastPaper')">
-                    <i>📚</i> Past Paper Mode
+                <button onclick="triggerStudioAction('Flashcards')" class="w-full p-4 bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-xl text-left transition flex items-center gap-3 group">
+                    <span class="text-2xl group-hover:scale-110 transition">📇</span>
+                    <div>
+                        <div class="font-bold text-slate-200 text-sm">Flashcards Maker</div>
+                    </div>
+                </button>
+                <button onclick="triggerStudioAction('PastPaper')" class="w-full p-4 bg-indigo-900/20 border border-indigo-500/40 hover:border-indigo-400 rounded-xl text-left transition flex items-center gap-3 group mt-4">
+                    <span class="text-2xl group-hover:scale-110 transition">📚</span>
+                    <div>
+                        <div class="font-bold text-indigo-300 text-sm">Past Paper Mode</div>
+                        <div class="text-[10px] text-indigo-400/70 uppercase font-bold tracking-wider mt-0.5">Strict Examiner</div>
+                    </div>
                 </button>
             </div>
         </div>
 
     </div>
 
+    <!-- MODAL: YOUTUBE VIDEO TUTOR -->
+    <div id="youtube-modal" class="fixed inset-0 bg-black/90 z-50 hidden items-center justify-center p-4 md:p-8 backdrop-blur-sm transition-opacity">
+        <div class="bg-slate-900 border border-rose-500/50 rounded-3xl w-full max-w-4xl h-[60vh] md:h-[70vh] flex flex-col relative shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-800 bg-[#0b0f19]">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">▶️</span>
+                    <h2 class="font-black text-rose-400 tracking-wider uppercase text-sm">Recommended Video Lessons</h2>
+                </div>
+                <button onclick="closeVideoTutor()" class="p-2 bg-rose-500/20 hover:bg-rose-500/40 text-rose-400 rounded-lg transition" title="Close">❌</button>
+            </div>
+            <!-- Content -->
+            <div class="flex-1 bg-slate-900 w-full h-full flex flex-col items-center justify-center p-8 text-center">
+                <span class="text-7xl mb-6">📺</span>
+                <h3 class="text-3xl md:text-4xl font-bold text-white mb-4">Ready to watch some lessons?</h3>
+                <p class="text-slate-400 text-lg mb-10 max-w-2xl">YouTube blocks other websites from embedding their full search page. Click the giant button below to open the full YouTube website directly to your topic!</p>
+                <button id="youtube-launch-btn" onclick="launchYouTube()" class="px-12 py-6 bg-rose-600 hover:bg-rose-500 text-white font-black rounded-2xl transition shadow-lg shadow-rose-600/20 text-2xl flex items-center gap-4 hover:scale-105 transform">
+                    Open Full YouTube Website ➔
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD SOURCE -->
+    <div id="add-source-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-[#1a1f2e] border border-slate-700 rounded-3xl w-full max-w-2xl p-8 relative shadow-2xl">
+            <button onclick="closeModal('add-source-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl">✖</button>
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-medium text-white mb-2">or drop your files</h2>
+                <p class="text-slate-400 text-sm">pdf, images, docs, audio, <a href="#" class="text-slate-300 underline">and more</a></p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="document.getElementById('hidden-file-upload').click()" class="px-5 py-3 bg-[#242b3d] hover:bg-[#2d354a] border border-slate-700 rounded-full text-slate-200 text-sm font-semibold transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Upload files
+                </button>
+                <button onclick="openWebsitesModal()" class="px-5 py-3 bg-[#242b3d] hover:bg-[#2d354a] border border-slate-700 rounded-full text-slate-200 text-sm font-semibold transition flex items-center gap-2">
+                    <span class="text-rose-500 font-black text-lg leading-none">∞</span> Websites
+                </button>
+                <button onclick="openCopiedTextModal()" class="px-5 py-3 bg-[#242b3d] hover:bg-[#2d354a] border border-slate-700 rounded-full text-slate-200 text-sm font-semibold transition flex items-center gap-2">
+                    📋 Copied text
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: WEBSITES INPUT -->
+    <div id="websites-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-slate-900 border border-rose-500/50 rounded-2xl w-full max-w-lg p-6 relative shadow-2xl">
+            <h2 class="text-xl font-bold text-white mb-2">Add Website Links</h2>
+            <p class="text-slate-400 text-xs mb-4">Paste up to 20 website links (one per line). Arsoo AI will reference them.</p>
+            <textarea id="websites-input" class="w-full h-40 bg-slate-800 border border-slate-700 rounded-lg p-3 text-white mb-4 focus:border-rose-500 outline-none resize-none" placeholder="https://example.com/biology-notes&#10;https://bbc.co.uk/bitesize/..."></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('websites-modal')" class="px-4 py-2 text-slate-300 hover:text-white font-semibold">Cancel</button>
+                <button onclick="saveWebsiteLinks()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-bold transition">Save Links</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: COPIED TEXT INPUT -->
+    <div id="text-input-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-slate-900 border border-teal-500/50 rounded-2xl w-full max-w-lg p-6 relative shadow-2xl">
+            <h2 class="text-xl font-bold text-white mb-4">Paste Copied Text</h2>
+            <input type="text" id="source-title-input" placeholder="Title (e.g. Biology Notes)" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white mb-3 focus:border-teal-500 outline-none">
+            <textarea id="source-content-input" class="w-full h-32 bg-slate-800 border border-slate-700 rounded-lg p-3 text-white mb-4 focus:border-teal-500 outline-none resize-none" placeholder="Paste your text here..."></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('text-input-modal')" class="px-4 py-2 text-slate-300 hover:text-white font-semibold">Cancel</button>
+                <button onclick="saveTextSource()" class="px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-lg font-bold transition">Save Source</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: VIEW TOPICS (MASTERED/REVISE) -->
+    <div id="topics-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div id="topics-modal-box" class="bg-slate-900 border border-slate-600 rounded-2xl w-full max-w-2xl h-[70vh] flex flex-col relative shadow-2xl">
+            <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+                <h2 id="topics-modal-title" class="text-xl font-bold text-white">Topics</h2>
+                <button onclick="closeModal('topics-modal')" class="text-slate-400 hover:text-white text-xl">✖</button>
+            </div>
+            <div id="topics-modal-list" class="flex-1 overflow-y-auto p-6 space-y-3">
+                <!-- Topic Items injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SCHEDULE PROMPT -->
+    <div id="schedule-prompt-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-slate-900 border border-indigo-500/50 rounded-2xl w-full max-w-sm p-6 relative shadow-2xl text-center">
+            <span class="text-4xl mb-4 block">📅</span>
+            <h2 class="text-xl font-bold text-white mb-2">Create Exam Schedule?</h2>
+            <p class="text-slate-400 text-sm mb-6">I see you're studying <span id="prompt-subj" class="text-indigo-400 font-bold"></span> for <span id="prompt-date" class="text-indigo-400 font-bold"></span>. Would you like me to generate a study schedule and add it to your sources?</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="handleScheduleResponse(false)" class="px-6 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-bold transition border border-slate-700">No thanks</button>
+                <button onclick="handleScheduleResponse(true)" class="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold transition shadow-lg shadow-indigo-600/20">Yes, please</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE QUIZ MODAL OVERLAY -->
+    <div id="quiz-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div id="quiz-container" class="bg-slate-900 border border-teal-500/50 rounded-3xl w-full max-w-2xl h-[550px] flex flex-col relative shadow-2xl transition-all duration-300">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-800 bg-[#0b0f19] rounded-t-3xl">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">⚡</span>
+                    <h2 class="font-black text-teal-400 tracking-wider uppercase text-sm">Arsoo Multiple Choice</h2>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="toggleQuizFullscreen()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition" title="Expand">🔲</button>
+                    <button onclick="closeInteractiveQuiz()" class="p-2 bg-rose-500/20 hover:bg-rose-500/40 text-rose-400 rounded-lg transition" title="Close">❌</button>
+                </div>
+            </div>
+            
+            <div id="quiz-setup" class="flex-1 flex flex-col items-center justify-center p-8">
+                <h3 class="text-2xl font-bold text-white mb-6">Setup Multiple Choice Quiz</h3>
+                <div class="w-full max-w-md space-y-6">
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-2 font-bold uppercase tracking-wider">Number of Questions</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button onclick="setQuizCount(5)" id="qc-5" class="qcount-btn bg-teal-600 text-white py-2 rounded-lg font-bold border border-teal-500 transition">5</button>
+                            <button onclick="setQuizCount(10)" id="qc-10" class="qcount-btn bg-slate-800 text-slate-300 py-2 rounded-lg font-bold border border-slate-700 hover:bg-slate-700 transition">10</button>
+                            <button onclick="setQuizCount(20)" id="qc-20" class="qcount-btn bg-slate-800 text-slate-300 py-2 rounded-lg font-bold border border-slate-700 hover:bg-slate-700 transition">20</button>
+                            <button onclick="setQuizCount(30)" id="qc-30" class="qcount-btn bg-slate-800 text-slate-300 py-2 rounded-lg font-bold border border-slate-700 hover:bg-slate-700 transition">30</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-2 font-bold uppercase tracking-wider">Topic</label>
+                        <input type="text" id="quiz-topic-input" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white focus:border-teal-500 outline-none" placeholder="e.g. Physics - Kinematics">
+                    </div>
+                    <button onclick="startInteractiveQuiz()" class="w-full py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl font-black text-lg transition shadow-lg shadow-teal-600/20 mt-4">
+                        Begin Quiz
+                    </button>
+                </div>
+            </div>
+
+            <div id="quiz-loading" class="hidden flex-1 flex flex-col items-center justify-center space-y-4">
+                <div class="spinner"></div>
+                <p class="text-teal-400 font-bold animate-pulse">Generating your custom quiz...</p>
+            </div>
+
+            <div id="quiz-content" class="hidden flex-1 flex flex-col p-6 overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest bg-slate-800 px-3 py-1 rounded-full">Question <span id="iq-current">1</span> of <span id="iq-total">5</span></span>
+                    <span id="iq-score" class="text-sm font-black text-emerald-400">Score: 0</span>
+                </div>
+                <h3 id="iq-question" class="text-xl font-bold text-white mb-6 leading-relaxed">Question text goes here?</h3>
+                <div id="iq-options" class="flex-1 flex flex-col gap-3"></div>
+                <div id="iq-feedback" class="hidden mt-4 p-4 rounded-xl border bg-slate-800 border-slate-700 text-sm text-slate-300"></div>
+                <button id="iq-next-btn" onclick="iqNextQuestion()" class="hidden mt-6 w-full py-4 bg-teal-600 hover:bg-teal-500 text-white font-black rounded-xl transition">Next Question ➔</button>
+            </div>
+
+            <div id="quiz-results" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+                <span class="text-6xl mb-4">🏆</span>
+                <h3 class="text-3xl font-black text-white mb-2">Quiz Completed!</h3>
+                <p class="text-slate-400 mb-8">Great revision session.</p>
+                <div class="text-5xl font-black text-teal-400 mb-8" id="iq-final-score">80%</div>
+                <button onclick="closeInteractiveQuiz()" class="px-8 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition">Return to Chat</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // --- GEMINI API CONFIGURATION ---
-        // Leave this empty! The Canvas environment injects it for you automatically.
-        const apiKey = ""; 
+        // --- API CONFIG ---
+        const apiKey = ""; // Canvas injects this automatically
         
-        // --- APP STATE ---
+        // --- STATE ---
         let chatHistory = [];
-        let savedSourcesText = "";
-        let savedImageBase64 = null;
-        let savedImageMime = null;
+        let savedChats = [];
+        let sourcesData = []; 
+        let secondaryBrainVault = []; // Array of Question Objects user got right
+        let temporaryBrainReviewList = []; // Array of Question Objects user got wrong
         
-        let countMastered = 0;
-        let countRevise = 0;
+        let onboardingState = 0; // 0 = needs subj/date, 1 = done
+        let sessionSubject = "";
+        let sessionDate = "";
 
         const chatContainer = document.getElementById("chat-history");
 
-        // --- UI FUNCTIONS ---
-        function updateCounters(masteredAdd = 0, reviseAdd = 0) {
-            countMastered += masteredAdd;
-            countRevise += reviseAdd;
-            document.getElementById('count-mastered').innerText = countMastered;
-            document.getElementById('count-revise').innerText = countRevise;
-        }
-
-        function toggleSourceInput() {
-            const area = document.getElementById('source-input-area');
-            area.style.display = area.style.display === 'flex' ? 'none' : 'flex';
-        }
-
-        function handleImageUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            document.getElementById('file-label-text').innerText = "🖼️ " + file.name;
+        // --- YOUTUBE VIDEO TUTOR ---
+        function openVideoTutor() {
+            // Determine the best subject for the search query
+            const subject = sessionSubject || document.getElementById('current-subject').innerText || "GCSE revision";
             
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                savedImageBase64 = e.target.result.split(',')[1];
-                savedImageMime = file.type;
-            };
-            reader.readAsDataURL(file);
+            // Show the modal
+            document.getElementById('youtube-modal').classList.remove('hidden');
+            document.getElementById('youtube-modal').classList.add('flex');
+            
+            // Notify AI in chat
+            addMessageToChat(`I've prepared a YouTube search for **${subject}**. Click the button in the window to open it!`, "ai", true);
         }
 
-        function saveSource() {
-            const text = document.getElementById('source-text').value.trim();
-            if(!text && !savedImageBase64) {
-                alert("Please add text or an image first.");
-                return;
+        function launchYouTube() {
+            const subject = sessionSubject || document.getElementById('current-subject').innerText || "GCSE revision";
+            const searchQuery = encodeURIComponent(`GCSE ${subject} revision`);
+            window.open(`https://www.youtube.com/results?search_query=${searchQuery}`, '_blank');
+            closeVideoTutor();
+        }
+
+        function closeVideoTutor() {
+            // Hide the modal
+            document.getElementById('youtube-modal').classList.add('hidden');
+            document.getElementById('youtube-modal').classList.remove('flex');
+        }
+
+        // --- PANEL TOGGLE LOGIC ---
+        function togglePanel(panelId, event) {
+            if(event) event.stopPropagation();
+            const panel = document.getElementById(`panel-${panelId}`);
+            if (panel.classList.contains('panel-expanded')) {
+                panel.classList.remove('panel-expanded');
+                panel.classList.add('panel-collapsed');
+            } else {
+                panel.classList.remove('panel-collapsed');
+                panel.classList.add('panel-expanded');
+            }
+        }
+
+        function expandPanelIfCollapsed(panelId) {
+            const panel = document.getElementById(`panel-${panelId}`);
+            if (panel.classList.contains('panel-collapsed')) {
+                panel.classList.remove('panel-collapsed');
+                panel.classList.add('panel-expanded');
+            }
+        }
+
+        // --- MODAL UTILS ---
+        function openAddSourceModal() {
+            document.getElementById('add-source-modal').classList.remove('hidden');
+            document.getElementById('add-source-modal').classList.add('flex');
+        }
+        function openCopiedTextModal() {
+            closeModal('add-source-modal');
+            document.getElementById('source-title-input').value = "";
+            document.getElementById('source-content-input').value = "";
+            document.getElementById('text-input-modal').classList.remove('hidden');
+            document.getElementById('text-input-modal').classList.add('flex');
+        }
+        function openWebsitesModal() {
+            closeModal('add-source-modal');
+            document.getElementById('websites-input').value = "";
+            document.getElementById('websites-modal').classList.remove('hidden');
+            document.getElementById('websites-modal').classList.add('flex');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        // --- SOURCE MANAGEMENT ---
+        function saveTextSource() {
+            const title = document.getElementById('source-title-input').value.trim() || "Copied Text";
+            const content = document.getElementById('source-content-input').value.trim();
+            if(!content) return;
+            addSourceToList(title, content);
+            closeModal('text-input-modal');
+        }
+
+        function saveWebsiteLinks() {
+            const links = document.getElementById('websites-input').value.split('\n');
+            let count = 0;
+            links.forEach(link => {
+                const cleanLink = link.trim();
+                if(cleanLink && count < 20) {
+                    addSourceToList(`Link: ${cleanLink}`, `[Website URL to reference: ${cleanLink}]`);
+                    count++;
+                }
+            });
+            closeModal('websites-modal');
+        }
+
+        function handleFileUploadAction(event) {
+            const files = event.target.files;
+            if(!files.length) return;
+            Array.from(files).forEach(file => {
+                addSourceToList(`File: ${file.name}`, `[User uploaded a file named: ${file.name}. Ensure you refer to this if requested.]`);
+            });
+            closeModal('add-source-modal');
+        }
+
+        function addSourceToList(title, content) {
+            const id = Date.now() + Math.random();
+            sourcesData.push({ id, title, content, isChecked: true });
+            renderSourceList();
+        }
+
+        function renderSourceList() {
+            const list = document.getElementById('source-list');
+            list.innerHTML = "";
+            sourcesData.forEach(src => {
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3 rounded-lg bg-slate-800/50 border border-slate-700 group hover:border-slate-600 transition";
+                div.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <span class="text-blue-400 flex-shrink-0">📄</span>
+                        <span class="text-sm text-slate-200 truncate" title="${src.title}">${src.title}</span>
+                    </div>
+                    <input type="checkbox" ${src.isChecked ? 'checked' : ''} onchange="toggleSourceCheck('${src.id}', this.checked)" class="source-checkbox flex-shrink-0 ml-2" title="Use this source in AI context">
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function toggleSourceCheck(id, checked) {
+            const src = sourcesData.find(s => s.id == id);
+            if(src) src.isChecked = checked;
+        }
+
+        function exportToGemini() {
+            let exportText = `System Instructions: You are Arsoo AI, a smart GCSE revision tutor. You must strictly refer to yourself as "Arsoo AI". Never refer to yourself as anything else. Use simple, clear language without confusing abbreviations.\n\n`;
+            
+            if (sessionSubject) exportText += `Current Locked Subject: ${sessionSubject}\n`;
+            if (sessionDate) exportText += `Target Exam Date: ${sessionDate}\n`;
+            
+            const activeSources = getActiveSourceContext();
+            if (activeSources) {
+                exportText += `\n--- SAVED SOURCES/NOTES ---\n${activeSources}\n`;
             }
 
-            if(text) savedSourcesText += "\n\n" + text;
-            
-            const list = document.getElementById('source-list');
-            const item = document.createElement('div');
-            item.className = "source-list-item";
-            item.innerHTML = `<span class="source-icon">✔️</span> Memory Loaded (${text ? 'Text' : ''} ${savedImageBase64 ? '& Image' : ''})`;
-            list.appendChild(item);
+            if (chatHistory.length > 0) {
+                exportText += `\n--- RECENT CHAT HISTORY ---\n`;
+                chatHistory.forEach(msg => {
+                    let role = msg.role === 'user' ? 'User' : 'Arsoo AI';
+                    let text = msg.parts[0].text;
+                    exportText += `${role}: ${text}\n\n`;
+                });
+            }
 
-            document.getElementById('source-text').value = "";
-            document.getElementById('source-image').value = "";
-            document.getElementById('file-label-text').innerText = "📷 Attach Image...";
-            toggleSourceInput();
+            exportText += `\nINSTRUCTION: Please read the above context and continue acting as my tutor, Arsoo AI, from this exact point forward.`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = exportText;
+            textarea.style.position = 'fixed';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showCustomModal("Context Copied!", "Your chat history, subject, and sources have been copied to your clipboard.\n\nPaste this into a new Google Gemini chat window, and it will instantly become Arsoo AI and remember everything!", "✨");
+            } catch (err) {
+                console.error('Failed to copy', err);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function getActiveSourceContext() {
+            const activeSources = sourcesData.filter(s => s.isChecked);
+            if (activeSources.length === 0) return "";
+            return activeSources.map(s => `--- SOURCE: ${s.title} ---\n${s.content}\n`).join("\n");
+        }
+
+        // --- TOPICS MODALS ---
+        function showTopicsModal(type) {
+            const title = document.getElementById('topics-modal-title');
+            const list = document.getElementById('topics-modal-list');
+            const box = document.getElementById('topics-modal-box');
+            list.innerHTML = "";
+
+            const dataArray = type === 'mastered' ? secondaryBrainVault : temporaryBrainReviewList;
+            
+            if (type === 'mastered') {
+                title.innerHTML = "✅ Mastered Topics";
+                box.className = "bg-slate-900 border border-emerald-500/50 rounded-2xl w-full max-w-2xl h-[70vh] flex flex-col relative shadow-2xl";
+            } else {
+                title.innerHTML = "❌ Topics to Revise";
+                box.className = "bg-slate-900 border border-rose-500/50 rounded-2xl w-full max-w-2xl h-[70vh] flex flex-col relative shadow-2xl";
+            }
+
+            if (dataArray.length === 0) {
+                list.innerHTML = `<div class="text-slate-400 text-center mt-10">No topics in this list yet. Run quizzes or past papers to populate it!</div>`;
+            } else {
+                dataArray.forEach(item => {
+                    list.innerHTML += `
+                        <div class="p-4 bg-slate-800/50 border border-slate-700 rounded-xl">
+                            <span class="text-xs font-bold text-indigo-400 uppercase block mb-1">Subject: ${sessionSubject || 'General'}</span>
+                            <p class="text-sm text-slate-200">${item.question || item.topic}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('topics-modal').classList.remove('hidden');
+            document.getElementById('topics-modal').classList.add('flex');
+        }
+
+        function updateCountersUI() {
+            document.getElementById('count-mastered').innerText = secondaryBrainVault.length;
+            document.getElementById('count-revise').innerText = temporaryBrainReviewList.length;
+        }
+
+        // --- CHAT & ONBOARDING LOGIC ---
+        window.onload = () => { startNewChat(); };
+
+        function startNewChat() {
+            if (chatHistory.length > 2) {
+                const topic = sessionSubject || `Session ${new Date().toLocaleTimeString()}`;
+                savedChats.push({ name: topic, history: [...chatHistory] });
+                updateHistorySidebar();
+            }
+            chatHistory = [];
+            chatContainer.innerHTML = '';
+            
+            // Reset Session State
+            onboardingState = 0;
+            sessionSubject = "";
+            sessionDate = "";
+            document.getElementById('current-subject').innerText = "None";
+            
+            addMessageToChat(`<strong>Hello! I'm Arsoo AI, your GCSE revision tutor. Ready to get those top grades? 🚀</strong><br><br>To get started, what subject are you studying and when is your exam (e.g., June 16)?`, "ai", true);
+        }
+
+        function updateHistorySidebar() {
+            const list = document.getElementById("history-list");
+            const collapsedList = document.getElementById("collapsed-history-icons");
+            list.innerHTML = "";
+            if (collapsedList) collapsedList.innerHTML = "";
+
+            savedChats.forEach((chat) => {
+                const item = document.createElement("div");
+                item.className = "p-3 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 text-xs cursor-pointer hover:bg-slate-800 hover:text-white transition truncate";
+                item.innerText = `💬 ${chat.name}`;
+                list.appendChild(item);
+
+                if (collapsedList) {
+                    const icon = document.createElement("div");
+                    icon.className = "text-lg text-slate-400 hover:text-white transition cursor-pointer";
+                    icon.title = chat.name;
+                    icon.innerText = "💬";
+                    collapsedList.appendChild(icon);
+                }
+            });
         }
 
         function addMessageToChat(text, sender, isHTML = false) {
             const msgDiv = document.createElement("div");
-            msgDiv.className = "message " + (sender === "user" ? "msg-user" : "msg-ai");
+            msgDiv.className = "p-5 rounded-2xl max-w-[85%] text-sm md:text-base leading-relaxed shadow-md " + 
+                (sender === "user" 
+                ? "bg-indigo-600 text-white self-end ml-auto border border-indigo-500" 
+                : "bg-[#111827] text-slate-200 border border-slate-800");
             
             if (isHTML) {
                 msgDiv.innerHTML = text;
             } else {
-                // Convert line breaks and bold asterisks
-                let formattedText = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-                formattedText = formattedText.replace(/\n/g, "<br>");
-                msgDiv.innerHTML = formattedText;
+                let formatted = text.replace(/\*\*(.*?)\*\*/g, "<strong class='text-teal-400'>$1</strong>");
+                formatted = formatted.replace(/\n/g, "<br>");
+                msgDiv.innerHTML = formatted;
             }
             
             chatContainer.appendChild(msgDiv);
             chatContainer.scrollTop = chatContainer.scrollHeight;
-            return msgDiv;
         }
 
-        function showTypingIndicator() {
+        function showTyping() {
             const div = document.createElement("div");
-            div.className = "message msg-ai";
-            div.id = "typing-indicator";
-            div.innerHTML = `<span class="loading-dots">Arsoo AI is thinking</span>`;
+            div.id = "typing-ind";
+            div.className = "p-4 rounded-2xl bg-[#111827] border border-slate-800 w-fit text-slate-400 text-sm animate-pulse";
+            div.innerText = "Arsoo AI is thinking...";
             chatContainer.appendChild(div);
             chatContainer.scrollTop = chatContainer.scrollHeight;
         }
+        function removeTyping() { const ind = document.getElementById("typing-ind"); if(ind) ind.remove(); }
 
-        function removeTypingIndicator() {
-            const ind = document.getElementById("typing-indicator");
-            if(ind) ind.remove();
-        }
+        function handleKeyPress(e) { if (e.key === 'Enter') sendMessage(); }
 
-        // --- GEMINI API CALL LOGIC (With Exponential Backoff) ---
-        async function fetchGeminiResponse(userPrompt, systemInstructionString = null) {
-            let partsArr = [];
-            
-            if (userPrompt) partsArr.push({ text: userPrompt });
-            
-            if (savedImageBase64) {
-                partsArr.push({
-                    inlineData: { mimeType: savedImageMime, data: savedImageBase64 }
-                });
-            }
-
-            // Core Rules
-            let coreSystem = `You are the Arsoo Revision Engine. You act as a casual, helpful study partner for GCSEs.
-            - Math (Edexcel): Calculations must be exact. If 1dp is needed, state it. ALWAYS state: "Calculator Allowed" or "Calculator Not Allowed".
-            - Science (AQA): Physics involves ONLY word equations. Chemistry involves element data blocks.
-            - Mark strictly using official mark schemes (2020-2025). Accept phonetic spellings except for complex technical words.`;
-            
-            if (savedSourcesText) {
-                coreSystem += `\n\nUSER'S STUDY NOTES:\n${savedSourcesText}`;
-            }
-            if (systemInstructionString) {
-                coreSystem += `\n\nCRITICAL INSTRUCTION FOR THIS TASK: ${systemInstructionString}`;
-            }
-
-            const payload = {
-                contents: [
-                    ...chatHistory, 
-                    { role: "user", parts: partsArr }
-                ],
-                systemInstruction: { parts: [{ text: coreSystem }] },
-            };
-
+        async function fetchGemini(payload) {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-            const delays = [1000, 2000, 4000, 8000, 16000]; // Exponential backoff
-
+            const delays = [1000, 2000, 4000]; 
             for (let i = 0; i <= delays.length; i++) {
                 try {
-                    const response = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    
-                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                    
-                    const result = await response.json();
-                    const textResponse = result.candidates?.[0]?.content?.parts?.[0]?.text;
-                    
-                    if (!textResponse) throw new Error("Empty response");
-
-                    if(userPrompt) {
-                        chatHistory.push({ role: "user", parts: [{ text: userPrompt }]});
-                    } else {
-                        chatHistory.push({ role: "user", parts: [{ text: "[File Attached]" }]});
-                    }
-                    chatHistory.push({ role: "model", parts: [{ text: textResponse }]});
-                    
-                    return textResponse;
-                    
+                    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) throw new Error("HTTP Error");
+                    return await response.json();
                 } catch (error) {
-                    if (i === delays.length) {
-                        return "⚠️ **Connection Error:** Could not reach Arsoo AI. The server is currently busy or there is a network issue. Please try again in a moment.";
-                    }
-                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+                    if (i === delays.length) throw error;
+                    await new Promise(r => setTimeout(r, delays[i]));
                 }
-            }
-        }
-
-        // --- INTERACTION HANDLERS ---
-        function handleKeyPress(e) {
-            if (e.key === 'Enter') {
-                sendMessage();
             }
         }
 
         async function sendMessage(textOverride = null, sysInstruction = null) {
             const inputField = document.getElementById("user-input");
             const text = textOverride || inputField.value.trim();
-            
-            if(!text && !savedImageBase64) return;
+            if(!text) return;
             
             if(!textOverride) {
                 addMessageToChat(text, "user");
                 inputField.value = "";
             }
 
-            showTypingIndicator();
-            const responseText = await fetchGeminiResponse(text, sysInstruction);
-            removeTypingIndicator();
-            
-            addMessageToChat(responseText, "ai");
+            // ONBOARDING INTERCEPT
+            if (onboardingState === 0 && !textOverride) {
+                showTyping();
+                const extractPayload = {
+                    contents: [{ parts: [{ text: `Extract the subject and exam date from this text: "${text}". If missing, set to null. Return strictly JSON: {"subject": "string or null", "date": "string or null"}` }] }],
+                    generationConfig: { responseMimeType: "application/json" }
+                };
+                try {
+                    const res = await fetchGemini(extractPayload);
+                    const parsed = JSON.parse(res.candidates[0].content.parts[0].text);
+                    if (parsed.subject && parsed.date) {
+                        sessionSubject = parsed.subject;
+                        sessionDate = parsed.date;
+                        document.getElementById('current-subject').innerText = sessionSubject;
+                        document.getElementById('quiz-topic-input').value = sessionSubject;
+                        onboardingState = 1;
+                        
+                        removeTyping();
+                        // Trigger Schedule Prompt
+                        document.getElementById('prompt-subj').innerText = sessionSubject;
+                        document.getElementById('prompt-date').innerText = sessionDate;
+                        document.getElementById('schedule-prompt-modal').classList.remove('hidden');
+                        document.getElementById('schedule-prompt-modal').classList.add('flex');
+                        
+                        chatHistory.push({ role: "user", parts: [{ text }]});
+                        return; // Stop here, wait for modal response
+                    }
+                } catch(e) { console.error("Extraction failed", e); }
+                // If extraction failed or missing data, just continue normally
+            }
+
+            let contextStr = sessionSubject ? `\nCurrent Subject Locked: ${sessionSubject}` : "";
+            let sourceContext = getActiveSourceContext();
+
+            // STRICT AI NAMING ENFORCEMENT
+            let coreSystem = `Your name is Arsoo AI. You are a smart GCSE revision tutor. You must strictly refer to yourself as "Arsoo AI". Never refer to yourself as anything else. Use simple, clear language without confusing abbreviations.${contextStr}`;
+            if (sourceContext) coreSystem += `\nUSER NOTES/SOURCES:\n${sourceContext}`;
+            if (sysInstruction) coreSystem += `\nCRITICAL INSTRUCTION: ${sysInstruction}`;
+
+            const payload = {
+                contents: [...chatHistory, { role: "user", parts: [{ text }] }],
+                systemInstruction: { parts: [{ text: coreSystem }] }
+            };
+
+            showTyping();
+            try {
+                const result = await fetchGemini(payload);
+                const reply = result.candidates[0].content.parts[0].text;
+                removeTyping();
+                if(textOverride) chatHistory.push({ role: "user", parts: [{ text }]});
+                else if(onboardingState !== 0) chatHistory.push({ role: "user", parts: [{ text }]}); 
+                chatHistory.push({ role: "model", parts: [{ text: reply }]});
+                addMessageToChat(reply, "ai");
+            } catch(e) {
+                removeTyping();
+                addMessageToChat("⚠️ Connection error. Please try again.", "ai");
+            }
         }
 
+        // --- SCHEDULE MODAL LOGIC ---
+        async function handleScheduleResponse(wantsSchedule) {
+            closeModal('schedule-prompt-modal');
+            if (wantsSchedule) {
+                addMessageToChat(`Yes, please create an exam schedule for ${sessionSubject}.`, "user");
+                showTyping();
+                
+                const payload = {
+                    contents: [{ parts: [{ text: `Create a clear, simple study schedule for: ${sessionSubject} happening on ${sessionDate}. Today is ${new Date().toLocaleDateString()}. Make it a simple list.` }] }],
+                    systemInstruction: { parts: [{ text: "You are an encouraging AI study planner." }] }
+                };
+
+                try {
+                    const result = await fetchGemini(payload);
+                    const scheduleText = result.candidates[0].content.parts[0].text;
+                    
+                    addSourceToList(`${sessionSubject} Schedule`, scheduleText);
+                    
+                    removeTyping();
+                    addMessageToChat(`Great! I've created your schedule and added it to your <strong>Arsoo Source</strong> panel on the left (ticked so I remember it).<br><br>We are locked onto <strong>${sessionSubject}</strong>. Use the Studio buttons on the right to test yourself, or ask me anything!`, "ai", true);
+                    
+                    chatHistory.push({ role: "model", parts: [{ text: "I have generated the schedule and saved it." }]});
+                } catch(e) {
+                    removeTyping();
+                    addMessageToChat("I couldn't generate the schedule right now, but we are locked onto your subject! What do you want to do?", "ai");
+                }
+            } else {
+                addMessageToChat(`No thanks, let's just revise.`, "user");
+                addMessageToChat(`Got it! We are locked onto <strong>${sessionSubject}</strong>. Use the Studio buttons on the right to test yourself, or ask me a question!`, "ai", true);
+                chatHistory.push({ role: "user", parts: [{ text: "No thanks." }]});
+                chatHistory.push({ role: "model", parts: [{ text: "Got it. Subject locked." }]});
+            }
+        }
+
+        // --- STUDIO ACTIONS ---
         function triggerStudioAction(action) {
-            const topic = document.getElementById("topic-field").value || "General Revision";
+            const subject = sessionSubject || "the current topic";
             
-            if (action === 'Quiz') {
-                addMessageToChat(`Generate a multiple choice quiz for ${topic}.`, "user");
-                const instruction = "Generate a strictly MULTIPLE CHOICE ONLY quiz based on the user's sources and the topic. Ask 3 questions. Provide the questions, options A, B, C, D, and put the answer key at the very bottom hidden in a spoiler or clearly separated.";
-                sendMessage(`Please make a multiple choice quiz for ${topic}.`, instruction);
-            } 
-            else if (action === 'PastPaper') {
-                addMessageToChat(`Test me with Past Paper Questions for ${topic}.`, "user");
-                const instruction = "Act as an official examiner. Give the user 2 to 3 authentic-style past paper questions (short written answers) for the specified topic. Provide the questions, wait for them to answer in the chat, and then mark them using an official mark scheme style.";
-                sendMessage(`Give me past paper questions for ${topic}.`, instruction);
+            if (action === 'PastPaper') {
+                addMessageToChat(`Start Past Paper Mode for ${subject}.`, "user");
+                const instruction = `ACT AS AN OFFICIAL EXAMINER. DO NOT summarize. Generate EXACTLY 3 GCSE-style past paper questions for ${subject}. Include the mark value (e.g., [3 marks]). Start by asking ONLY Question 1. Wait for my answer. When I answer, mark it strictly, then ask Question 2.`;
+                sendMessage(`Start the past paper. Give me Question 1.`, instruction);
             }
             else if (action === 'Flashcards') {
-                addMessageToChat(`Make flashcards for ${topic}.`, "user");
-                const instruction = "Generate 5 key terms and definitions based on the sources for flashcard study. Format nicely as Term: Definition.";
-                sendMessage(`Create a flashcard list for ${topic}.`, instruction);
-            }
-            else if (action === 'Schedule') {
-                const html = `
-                    <strong>Let's build your schedule!</strong><br>Fill in the details below:
-                    <div class="schedule-form">
-                        <input type="text" id="sched-subj" value="${topic}" placeholder="Subject...">
-                        <input type="text" id="sched-date" placeholder="Exam Date (e.g., June 16th)...">
-                        <button onclick="submitScheduleForm()">Generate Plan</button>
-                    </div>
-                `;
-                addMessageToChat(html, "ai", true);
+                addMessageToChat(`Make flashcards for ${subject}.`, "user");
+                sendMessage(`Provide 5 key term definitions for ${subject} formatted cleanly.`, null);
             }
         }
 
-        async function submitScheduleForm() {
-            const subj = document.getElementById('sched-subj').value || "Exam";
-            const date = document.getElementById('sched-date').value || "Soon";
-            
-            const forms = document.querySelectorAll('.schedule-form');
-            forms.forEach(f => f.innerHTML = "<em>Schedule requested...</em>");
+        // --- INTERACTIVE MULTIPLE CHOICE QUIZ (WINDOWED) ---
+        let iqData = [];
+        let iqIndex = 0;
+        let iqScore = 0;
+        let quizCountSetting = 5;
 
-            addMessageToChat(`Please build a schedule for ${subj} on ${date}.`, "user");
-            const instruction = "Create a structured, day-by-day revision schedule leading up to the exam date provided. Be encouraging and organized.";
+        function setQuizCount(num) {
+            quizCountSetting = num;
+            document.querySelectorAll('.qcount-btn').forEach(btn => {
+                btn.className = "qcount-btn bg-slate-800 text-slate-300 py-2 rounded-lg font-bold border border-slate-700 hover:bg-slate-700 transition";
+            });
+            document.getElementById(`qc-${num}`).className = "qcount-btn bg-teal-600 text-white py-2 rounded-lg font-bold border border-teal-500 transition";
+        }
+
+        function triggerInteractiveQuiz() {
+            document.getElementById('quiz-modal').classList.remove('hidden');
+            document.getElementById('quiz-modal').classList.add('flex');
             
-            showTypingIndicator();
-            const responseText = await fetchGeminiResponse(`Create a study plan for ${subj} happening on ${date}.`, instruction);
-            removeTypingIndicator();
-            addMessageToChat(responseText, "ai");
+            document.getElementById('quiz-setup').classList.remove('hidden');
+            document.getElementById('quiz-loading').classList.add('hidden');
+            document.getElementById('quiz-content').classList.add('hidden');
+            document.getElementById('quiz-results').classList.add('hidden');
+            
+            if(sessionSubject) document.getElementById('quiz-topic-input').value = sessionSubject;
+        }
+
+        function toggleQuizFullscreen() {
+            const container = document.getElementById('quiz-container');
+            container.classList.toggle('max-w-2xl');
+            container.classList.toggle('h-[550px]');
+            container.classList.toggle('w-[95vw]');
+            container.classList.toggle('h-[90vh]');
+        }
+
+        function closeInteractiveQuiz() {
+            document.getElementById('quiz-modal').classList.add('hidden');
+            document.getElementById('quiz-modal').classList.remove('flex');
+        }
+
+        async function startInteractiveQuiz() {
+            const topic = document.getElementById("quiz-topic-input").value.trim() || sessionSubject || "general GCSE knowledge";
+            let sourceContext = getActiveSourceContext();
+            
+            document.getElementById('quiz-setup').classList.add('hidden');
+            document.getElementById('quiz-loading').classList.remove('hidden');
+            document.getElementById('quiz-loading').classList.add('flex');
+
+            let prompt = `Generate exactly ${quizCountSetting} multiple choice questions about ${topic}. Return ONLY a JSON object: { "questions": [ { "question": "...", "options": ["A","B","C","D"], "correctIndex": 0-3, "explanation": "..." } ] }`;
+            if (sourceContext) prompt += `\nUse these sources if relevant:\n${sourceContext}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: "application/json" }
+            };
+
+            try {
+                const result = await fetchGemini(payload);
+                const jsonText = result.candidates[0].content.parts[0].text;
+                iqData = JSON.parse(jsonText).questions;
+                
+                iqData.forEach(q => {
+                    let correctOpt = q.options[q.correctIndex];
+                    q.options.sort(() => Math.random() - 0.5);
+                    q.correctIndex = q.options.indexOf(correctOpt);
+                });
+
+                iqIndex = 0; iqScore = 0;
+                document.getElementById('quiz-loading').classList.add('hidden');
+                document.getElementById('quiz-loading').classList.remove('flex');
+                document.getElementById('quiz-content').classList.remove('hidden');
+                document.getElementById('quiz-content').classList.add('flex');
+                renderIqQuestion();
+
+            } catch(e) {
+                closeInteractiveQuiz();
+                addMessageToChat("⚠️ Failed to generate interactive quiz. Please try again.", "ai");
+            }
+        }
+
+        function renderIqQuestion() {
+            const q = iqData[iqIndex];
+            document.getElementById('iq-current').innerText = iqIndex + 1;
+            document.getElementById('iq-total').innerText = iqData.length;
+            document.getElementById('iq-score').innerText = `Score: ${iqScore}`;
+            document.getElementById('iq-question').innerText = q.question;
+            
+            const optsContainer = document.getElementById('iq-options');
+            optsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-200 transition font-medium flex items-center gap-3";
+                btn.innerHTML = `<span class="w-7 h-7 flex items-center justify-center bg-slate-900 rounded-full text-sm font-bold text-teal-400">${String.fromCharCode(65+idx)}</span> ${opt}`;
+                btn.onclick = () => handleIqAnswer(idx, btn);
+                optsContainer.appendChild(btn);
+            });
+
+            document.getElementById('iq-feedback').classList.add('hidden');
+            document.getElementById('iq-next-btn').classList.add('hidden');
+        }
+
+        function handleIqAnswer(selectedIndex, clickedBtn) {
+            const q = iqData[iqIndex];
+            const isCorrect = selectedIndex === q.correctIndex;
+            
+            const buttons = document.getElementById('iq-options').querySelectorAll('button');
+            buttons.forEach((btn, idx) => {
+                btn.onclick = null;
+                btn.classList.remove('hover:bg-slate-700');
+                if (idx === q.correctIndex) {
+                    btn.classList.add('bg-emerald-900/30', 'border-emerald-500', 'text-emerald-300');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('bg-rose-900/30', 'border-rose-500', 'text-rose-300');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            if(isCorrect) {
+                iqScore++;
+                secondaryBrainVault.push({ topic: document.getElementById("quiz-topic-input").value.trim() || sessionSubject, question: q.question });
+            } else {
+                temporaryBrainReviewList.push({ topic: document.getElementById("quiz-topic-input").value.trim() || sessionSubject, question: q.question });
+            }
+            updateCountersUI();
+            
+            document.getElementById('iq-score').innerText = `Score: ${iqScore}`;
+
+            const feedback = document.getElementById('iq-feedback');
+            feedback.classList.remove('hidden');
+            if(isCorrect) {
+                feedback.className = "mt-4 p-4 rounded-xl border text-sm text-slate-300 border-emerald-500/50 bg-emerald-900/20";
+                feedback.innerHTML = `<span class="text-emerald-400 font-bold block mb-1">✔️ Correct!</span> ${q.explanation}`;
+            } else {
+                feedback.className = "mt-4 p-4 rounded-xl border text-sm text-slate-300 border-rose-500/50 bg-rose-900/20";
+                feedback.innerHTML = `<span class="text-rose-400 font-bold block mb-1">❌ Incorrect</span> ${q.explanation}`;
+            }
+
+            document.getElementById('iq-next-btn').classList.remove('hidden');
+        }
+
+        function iqNextQuestion() {
+            iqIndex++;
+            if (iqIndex < iqData.length) {
+                renderIqQuestion();
+            } else {
+                document.getElementById('quiz-content').classList.add('hidden');
+                document.getElementById('quiz-content').classList.remove('flex');
+                document.getElementById('quiz-results').classList.remove('hidden');
+                document.getElementById('quiz-results').classList.add('flex');
+                
+                const percent = Math.round((iqScore / iqData.length) * 100);
+                document.getElementById('iq-final-score').innerText = `${percent}%`;
+            }
         }
     </script>
 </body>
